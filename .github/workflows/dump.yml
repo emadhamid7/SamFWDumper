@@ -18,11 +18,12 @@ on:
         description: 'SamFW Direct Download Link'
         required: true
       compression:
-        description: 'Compression level'
+        description: 'Compression level (none = raw image, best for EROFS output)'
         required: true
-        default: '0'
+        default: 'none'
         type: choice
         options:
+        - 'none'
         - '0'
         - '3'
         - '6'
@@ -35,6 +36,36 @@ on:
         options:
         - 'gofile'
         - 'github releases'
+      output_fs:
+        description: 'Convert system/product/vendor/... images to'
+        required: true
+        default: 'erofs'
+        type: choice
+        options:
+        - 'erofs'
+        - 'ext4'
+        - 'original'
+      erofs_compress:
+        description: 'EROFS compression (only when converting to erofs)'
+        required: true
+        default: 'lz4hc'
+        type: choice
+        options:
+        - 'lz4hc'
+        - 'lz4'
+        - 'none'
+      debloat:
+        description: 'Debloat system/product/system_ext/vendor with the debloat file'
+        type: boolean
+        default: false
+      debloat_file:
+        description: 'Debloat file (path in this repo, or a raw URL)'
+        required: true
+        default: 'debloat/debloat.sh'
+      target_vars:
+        description: 'TARGET_* variables the debloat file reads (space separated)'
+        required: false
+        default: 'TARGET_COMMON_SUPPORT_EMBEDDED_SIM=false TARGET_LCD_CONFIG_HFR_MODE=0'
       extract_system:
         description: 'system.img'
         type: boolean
@@ -102,6 +133,13 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo docker image prune --all --force >/dev/null 2>&1 || true
+          df -h /
+
       - name: Checkout code
         uses: actions/checkout@v4
 
@@ -115,10 +153,16 @@ jobs:
             unzip \
             curl \
             binutils \
+            file \
+            rsync \
+            e2fsprogs \
+            kmod \
             android-sdk-libsparse-utils
+          # optional extras (fallback tools); do not fail the job if unavailable
+          sudo apt-get install -y erofs-utils f2fs-tools || echo "⚠️ erofs-utils/f2fs-tools not installed"
 
       - name: Make tools executable
-        run: chmod +x bin/lp/* bin/ext4/* bin/erofs-utils/* bin/py_scripts/* upload_gofile.sh scripts/dump.sh
+        run: chmod +x bin/lp/* bin/ext4/* bin/erofs-utils/* bin/py_scripts/* upload_gofile.sh scripts/*.sh
 
       - name: Get AP Info
         id: apinfo
@@ -144,6 +188,12 @@ jobs:
           echo "release_tag=$RELEASE_TAG" >> $GITHUB_OUTPUT
 
       - name: Run Dump Script
+        env:
+          OUTPUT_FS: ${{ github.event.inputs.output_fs }}
+          EROFS_COMPRESS: ${{ github.event.inputs.erofs_compress }}
+          DEBLOAT: ${{ github.event.inputs.debloat }}
+          DEBLOAT_FILE: ${{ github.event.inputs.debloat_file }}
+          TARGET_VARS: ${{ github.event.inputs.target_vars }}
         run: |
           # Build partition list from checkboxes
           PARTITIONS=""
@@ -182,7 +232,7 @@ jobs:
         run: |
           if [ -d "processed" ] && [ "$(ls -A processed)" ]; then
             cd processed
-            zip -r ../firmware-dump.zip .
+            zip -1 -r ../firmware-dump.zip .
             cd ..
             bash upload_gofile.sh firmware-dump.zip
           else
@@ -228,4 +278,3 @@ jobs:
             "${ASSETS[@]}"
 
           rm -f "$NOTES_FILE"
-          

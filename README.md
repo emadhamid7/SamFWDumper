@@ -58,7 +58,33 @@ Gets you the raw image files from the firmware. These are the big pieces that ma
 - Pick compression 0~9 (0 = fast but big file, 9 = slow but small file)
 - Choose upload destination (GoFile or GitHub Releases)
 - Tick the partitions you want
+- Pick the **output filesystem** (see below)
+- Optionally turn on **debloat** (see below)
 - Hit **Run workflow**. Wait a few minutes. Download link appears.
+
+#### Convert to EROFS / ext4 (no PC needed)
+Samsung ships `system`, `product`, ... as EROFS, ext4 or F2FS, and many phone tools cannot open F2FS. The **Convert to** option rebuilds every filesystem partition (system, system_ext, product, vendor, vendor_dlkm, system_dlkm, odm, odm_dlkm) on the GitHub runner, so you download something you can open directly:
+
+| Option | Result |
+|---|---|
+| `erofs` (default) | EROFS image. **EROFS compression** `lz4hc` (smallest), `lz4` (faster) or `none` |
+| `ext4` | ext4 image, shrunk to its minimum size |
+| `original` | Keep the filesystem as it is (F2FS is converted to EROFS because F2FS cannot be rebuilt here) |
+
+Boot, vendor_boot, dtbo, vbmeta, recovery, ... are never touched. Sparse images are un-sparsed first. If one image cannot be converted, the original is kept and a warning is shown, so you still get your files.
+
+Tip: set **Compression level** to `none` when downloading to a phone, EROFS is already compressed.
+
+#### Debloat (optional)
+Turn on **debloat** and the images are debloated *before* they are packed, using a UN1CA-style debloat file:
+
+- Default file: [`debloat/debloat.sh`](debloat/debloat.sh) in this repo. Edit it any time (GitHub web editor works), commit, run again.
+- The **debloat file** input also accepts another path in the repo or a raw `https://...` URL, so you can keep several lists.
+- It applies to `system`, `system_ext`, `product` and `vendor` (whichever you ticked). Entries are paths **relative to the partition root**, exactly like UN1CA: `SYSTEM_DEBLOAT+="..."`, `PRODUCT_DEBLOAT+="..."`, `SYSTEM_EXT_DEBLOAT+="..."`, `VENDOR_DEBLOAT+="..."`.
+- The UN1CA helpers `GET_PROP`, `SET_PROP`, `GET_FLOATING_FEATURE_CONFIG`, `SET_FLOATING_FEATURE_CONFIG` and `DELETE_FROM_WORK_DIR` work (they read the stock firmware you are dumping). `ADD_TO_WORK_DIR` needs the UN1CA firmware cache, so it is skipped. Unknown UN1CA functions are skipped with a note, they do not crash the run.
+- Conditions such as `$TARGET_COMMON_SUPPORT_EMBEDDED_SIM` read the **TARGET_ variables** input (space separated `NAME=value`). Defaults are set for an S10-class target.
+- The debloat file is checked **before** the firmware download starts, so a typo fails in seconds, not after the download.
+- Every removed entry is printed in the log, plus every entry that was not found.
 
 ### 2. Pull Specific Files and Folders
 Digs into the firmware and pulls out individual files like folders, apps, configs, libraries, ringtones, build.prop, PIT from CSC or whatever you tick.
@@ -99,8 +125,9 @@ Digs into the firmware and pulls out individual files like folders, apps, config
 2. Unzips it, finds the AP tar (and CSC when extracting PIT)
 3. Checks for dynamic partitions and unpacks super.img if found
 4. Grabs exactly what you selected, nothing extra
-5. Packages everything as `.xz` or `.tar.xz`
-6. Uploads to **GitHub Releases** or **GoFile** and gives you a link
+5. (Images Extractor) optionally converts to EROFS/ext4 and debloats
+6. Packages everything as `.xz`, `.tar.xz` or raw images (`none`)
+7. Uploads to **GitHub Releases** or **GoFile** and gives you a link
 
 Works on both legacy and modern Samsung devices. If the device uses A/B slots, partition names are kept untouched (`_a` and `_b`).
 
