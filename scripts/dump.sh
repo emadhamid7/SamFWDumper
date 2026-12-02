@@ -63,7 +63,7 @@ for PART in $SELECTED_PARTITIONS; do
 done
 
 echo ""; echo "[1/6] Downloading..."
-bash scripts/fetch_firmware.sh "$URL" "firmware.zip" || { echo "❌ Download failed"; exit 1; }
+[ "${SKIP_DOWNLOAD:-false}" = "true" ] || wget --no-check-certificate -O "firmware.zip" "$URL" 2>&1 | tail -3
 [ ! -f "firmware.zip" ] && { echo "❌ Download failed"; exit 1; }
 FILESIZE=$(stat -c%s "firmware.zip")
 [ "$FILESIZE" -eq 0 ] && { echo "❌ Empty file"; exit 1; }
@@ -142,7 +142,8 @@ if $NEED_SUPER && [ -n "$SUPER_FILE" ] && [ -f "$SUPER_FILE" ]; then
       echo "    ⚠️ simg2img not found"
       exit 1
     fi
-    [ -f "super.raw.img" ] && SUPER_FILE="super.raw.img"
+    # sparse super is no longer needed once the raw one exists: free disk space
+    [ -f "super.raw.img" ] && { rm -f "$SUPER_FILE"; SUPER_FILE="super.raw.img"; }
   fi
 
   # Extract with lpunpack

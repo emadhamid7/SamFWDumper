@@ -66,7 +66,7 @@ if [ -z "$TARGETS" ] && [ "$WANT_SUPER_CONFIG" != "true" ] && [ "$WANT_FRAMEWORK
 fi
 
 echo ""; echo "[1/8] Downloading..."
-bash scripts/fetch_firmware.sh "$URL" "firmware.zip" || { echo "❌ Download failed"; exit 1; }
+[ "${SKIP_DOWNLOAD:-false}" = "true" ] || wget -q --no-check-certificate -O "firmware.zip" "$URL"
 [ ! -f "firmware.zip" ] && { echo "❌ Download failed"; exit 1; }
 FILESIZE=$(stat -c%s "firmware.zip")
 [ "$FILESIZE" -eq 0 ] && { echo "❌ Empty file"; exit 1; }
@@ -75,6 +75,8 @@ echo "✅ Downloaded: $(numfmt --to=iec $FILESIZE)"
 echo ""; echo "[2/8] Extracting ZIP..."
 unzip -o "firmware.zip" >/dev/null 2>&1
 rm -f "firmware.zip"
+# BL / CP / HOME_CSC are never used below, free the disk space (CSC is kept for the PIT step)
+rm -f BL_*.tar* CP_*.tar* HOME_CSC_*.tar* 2>/dev/null || true
 echo "✅ Done"
 
 mkdir -p output
@@ -97,6 +99,7 @@ if [ "$WANT_PIT" = "true" ]; then
 else
   echo ""; echo "[3/8] PIT extraction skipped"
 fi
+rm -f CSC_*.tar* 2>/dev/null || true
 
 # ── AP extraction ────────────────────────────────────────────────────────
 echo ""; echo "[4/8] Extracting AP..."
@@ -113,10 +116,12 @@ if [ -n "$SUPER_FILE" ]; then
   # Dynamic partition device
   if [[ "$SUPER_FILE" == *.lz4 ]]; then
     lz4 -d "$SUPER_FILE" "super.img" 2>/dev/null
+    rm -f "$SUPER_FILE"
     SUPER_FILE="super.img"
   fi
   if file "$SUPER_FILE" 2>/dev/null | grep -q "sparse"; then
     simg2img "$SUPER_FILE" "super.raw.img" 2>/dev/null || bin/ext4/simg2img "$SUPER_FILE" "super.raw.img"
+    rm -f "$SUPER_FILE"
     SUPER_FILE="super.raw.img"
   fi
   mkdir -p super_dump

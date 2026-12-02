@@ -41,17 +41,22 @@ That link is what you'll paste into the workflow.
 
 ---
 
-## Using samloader instead of SamFW (latest firmware straight from Samsung)
+## Two workflows per tool: SamFW and samloader
 
-SamFW can lag behind by several days. In the **SamFW Direct Download Link** field you can put samloader info instead of a link:
+| Workflow | Input | Use when |
+|---|---|---|
+| **Images Extractor** / **System Files Extractor** | SamFW direct link | The firmware is already on SamFW |
+| **Images Extractor (samloader)** / **System Files Extractor (samloader)** | Model, CSC, IMEI (e.g. `SM-S901B`, `EUX`, `350330051234562`) | You want the **latest** firmware straight from Samsung before SamFW has it |
 
-```
-SM-S901B/EUX/350330051234562
-```
+The samloader workflows have the same options as the SamFW ones, only the first inputs differ:
 
-Format: `MODEL/CSC/IMEI` (optional 4th field `/SERIAL` if your samloader fork needs it). The workflow downloads the **latest** firmware available on Samsung's servers for that model/CSC, then continues exactly like with a SamFW link. Works for both *Images Extractor* and *System Files Extractor*.
+- `model`, `csc`, `imei`: required. An optional `serial` is only for devices that don't take an IMEI.
+- `version` (optional): type e.g. `S901BXXSPGZK3` to make sure you get that build. Samsung's server only serves the **latest** build, so if the latest is a different version the run stops before downloading anything. Leave it empty to download whatever is latest.
+- Network steps are retried up to 3 times.
 
-The samloader package is set by `SAMLOADER_PIP` at the top of each workflow.
+**Output (GoFile):** the file is named after the firmware, e.g. `S901BXXSPGZK3-firmware-dump.zip` (`...-system-files.zip` for System Files). It contains a `firmware-info.txt` with model, CSC, AP / BL / CP / CSC / HOME_CSC versions and the package file list. GitHub Releases get the same text in the release notes.
+
+**Pinning samloader:** the *Install samloader* step prints `samloader commit: <sha>`. Paste that into `SAMLOADER_REF` at the top of the workflow to stop upstream changes from breaking your runs.
 
 ## Two Ways to Use It
 
