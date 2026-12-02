@@ -11,7 +11,7 @@
 # =============================================================================
 # Modified: staging dir + optional EROFS/ext4 conversion + optional debloat
 # (see scripts/convert.sh). Settings come from environment variables:
-#   OUTPUT_FS, EROFS_COMPRESS, DEBLOAT, DEBLOAT_FILE, TARGET_VARS
+#   OUTPUT_FS, EROFS_COMPRESS, DEBLOAT
 # =============================================================================
 set -e
 
@@ -26,8 +26,6 @@ SELECTED_PARTITIONS="$3"
 export OUTPUT_FS="${OUTPUT_FS:-original}"
 export EROFS_COMPRESS="${EROFS_COMPRESS:-lz4hc}"
 export DEBLOAT="${DEBLOAT:-false}"
-export DEBLOAT_FILE="${DEBLOAT_FILE:-debloat/debloat.sh}"
-export TARGET_VARS="${TARGET_VARS:-}"
 
 [ -z "$URL" ] && { echo "❌ No URL"; exit 1; }
 [ -z "$SELECTED_PARTITIONS" ] && { echo "❌ No partitions selected"; exit 1; }
@@ -50,8 +48,8 @@ echo "Debloat: $DEBLOAT"
 
 chmod +x bin/lp/* bin/ext4/* bin/erofs-utils/* bin/py_scripts/* 2>/dev/null || true
 
-# Fail fast (before the long download) if the debloat file is missing/broken
-bash scripts/convert.sh --check || exit 1
+# Warn early (before the long download) if debloat/debloat.sh is missing/broken
+bash scripts/convert.sh --check
 
 SUPER_PARTS="system system_ext product vendor vendor_dlkm system_dlkm odm odm_dlkm"
 NEED_SUPER=false

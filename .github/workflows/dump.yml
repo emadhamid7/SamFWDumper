@@ -55,17 +55,9 @@ on:
         - 'lz4'
         - 'none'
       debloat:
-        description: 'Debloat system/product/system_ext/vendor with the debloat file'
+        description: 'Debloat system/product/system_ext/vendor using debloat/debloat.sh'
         type: boolean
         default: false
-      debloat_file:
-        description: 'Debloat file (path in this repo, or a raw URL)'
-        required: true
-        default: 'debloat/debloat.sh'
-      target_vars:
-        description: 'TARGET_* variables the debloat file reads (space separated)'
-        required: false
-        default: 'TARGET_COMMON_SUPPORT_EMBEDDED_SIM=false TARGET_LCD_CONFIG_HFR_MODE=0'
       extract_system:
         description: 'system.img'
         type: boolean
@@ -192,8 +184,6 @@ jobs:
           OUTPUT_FS: ${{ github.event.inputs.output_fs }}
           EROFS_COMPRESS: ${{ github.event.inputs.erofs_compress }}
           DEBLOAT: ${{ github.event.inputs.debloat }}
-          DEBLOAT_FILE: ${{ github.event.inputs.debloat_file }}
-          TARGET_VARS: ${{ github.event.inputs.target_vars }}
         run: |
           # Build partition list from checkboxes
           PARTITIONS=""

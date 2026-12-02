@@ -78,13 +78,11 @@ Tip: set **Compression level** to `none` when downloading to a phone, EROFS is a
 #### Debloat (optional)
 Turn on **debloat** and the images are debloated *before* they are packed, using a UN1CA-style debloat file:
 
-- Default file: [`debloat/debloat.sh`](debloat/debloat.sh) in this repo. Edit it any time (GitHub web editor works), commit, run again.
-- The **debloat file** input also accepts another path in the repo or a raw `https://...` URL, so you can keep several lists.
+- The list is [`debloat/debloat.sh`](debloat/debloat.sh) in this repo. Edit it any time (GitHub web editor works), commit, run again. No other file/URL option.
 - It applies to `system`, `system_ext`, `product` and `vendor` (whichever you ticked). Entries are paths **relative to the partition root**, exactly like UN1CA: `SYSTEM_DEBLOAT+="..."`, `PRODUCT_DEBLOAT+="..."`, `SYSTEM_EXT_DEBLOAT+="..."`, `VENDOR_DEBLOAT+="..."`.
 - The UN1CA helpers `GET_PROP`, `SET_PROP`, `GET_FLOATING_FEATURE_CONFIG`, `SET_FLOATING_FEATURE_CONFIG` and `DELETE_FROM_WORK_DIR` work (they read the stock firmware you are dumping). `ADD_TO_WORK_DIR` needs the UN1CA firmware cache, so it is skipped. Unknown UN1CA functions are skipped with a note, they do not crash the run.
-- Conditions such as `$TARGET_COMMON_SUPPORT_EMBEDDED_SIM` read the **TARGET_ variables** input (space separated `NAME=value`). Defaults are set for an S10-class target.
-- The debloat file is checked **before** the firmware download starts, so a typo fails in seconds, not after the download.
-- Every removed entry is printed in the log, plus every entry that was not found.
+- Entries that don't exist in the image are simply skipped, they never fail the run. If the list itself is missing or has a syntax error you get a warning and the images are converted without debloat.
+- Every removed entry is printed in the log.
 
 ### 2. Pull Specific Files and Folders
 Digs into the firmware and pulls out individual files like folders, apps, configs, libraries, ringtones, build.prop, PIT from CSC or whatever you tick.

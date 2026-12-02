@@ -11,8 +11,7 @@
 #   OUTPUT_FS       erofs | ext4 | original      (default: original = no conversion)
 #   EROFS_COMPRESS  lz4hc | lz4 | none           (default: lz4hc, EROFS output only)
 #   DEBLOAT         true | false                 (default: false)
-#   DEBLOAT_FILE    path inside the repo, or http(s) URL   (default: debloat/debloat.sh)
-#   TARGET_VARS     "TARGET_X=1 TARGET_Y=foo" exported before the debloat file runs
+#   (debloat list is always debloat/debloat.sh in this repo)
 #
 # Works on any filesystem found in the image: EROFS, ext4, F2FS (sparse is
 # un-sparsed first). Images that are not filesystems (boot, dtbo, ...) are
@@ -24,8 +23,7 @@ REPO_DIR="${REPO_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 OUTPUT_FS="${OUTPUT_FS:-original}"
 EROFS_COMPRESS="${EROFS_COMPRESS:-lz4hc}"
 DEBLOAT="${DEBLOAT:-false}"
-DEBLOAT_FILE="${DEBLOAT_FILE:-debloat/debloat.sh}"
-TARGET_VARS="${TARGET_VARS:-}"
+DEBLOAT_FILE="debloat/debloat.sh"
 
 WORK_ROOT="$REPO_DIR/_convert"
 TREE_DIR="$WORK_ROOT/tree"
@@ -36,16 +34,7 @@ warn() { echo "⚠️  $*"; echo "::warning::$*"; }
 
 # ── Resolve + validate the debloat file ─────────────────────────────────────
 resolve_debloat_file() {
-    case "$DEBLOAT_FILE" in
-        http://*|https://*)
-            mkdir -p "$WORK_ROOT"
-            DEBLOAT_PATH="$WORK_ROOT/debloat_remote.sh"
-            curl -fsSL "$DEBLOAT_FILE" -o "$DEBLOAT_PATH" \
-                || { echo "❌ Could not download debloat file: $DEBLOAT_FILE"; return 1; }
-            ;;
-        /*) DEBLOAT_PATH="$DEBLOAT_FILE" ;;
-        *)  DEBLOAT_PATH="$REPO_DIR/$DEBLOAT_FILE" ;;
-    esac
+    DEBLOAT_PATH="$REPO_DIR/$DEBLOAT_FILE"
     # shellcheck disable=SC1091
     source "$REPO_DIR/scripts/debloat_lib.sh"
     DEBLOAT_CHECK "$DEBLOAT_PATH"
@@ -58,9 +47,8 @@ esac
 
 if [ "${1:-}" = "--check" ]; then
     if [ "$DEBLOAT" = "true" ]; then
-        resolve_debloat_file || { rm -rf "$WORK_ROOT"; exit 1; }
-        echo "✅ Debloat file OK: $DEBLOAT_FILE"
-        rm -rf "$WORK_ROOT"
+        resolve_debloat_file && echo "✅ Debloat list OK: $DEBLOAT_FILE" \
+            || warn "Debloat list unusable, debloat will be SKIPPED (images still converted)"
     fi
     exit 0
 fi
@@ -75,13 +63,9 @@ ORIG_UID="${SUDO_UID:-0}"; ORIG_GID="${SUDO_GID:-0}"
 
 DEBLOAT_ON=false
 if [ "$DEBLOAT" = "true" ]; then
-    resolve_debloat_file || exit 1
-    DEBLOAT_ON=true
+    if resolve_debloat_file; then DEBLOAT_ON=true
+    else warn "Debloat list unusable, debloat SKIPPED (images still converted)"; fi
 fi
-
-for kv in $TARGET_VARS; do
-    if [[ "$kv" =~ ^[A-Za-z_][A-Za-z0-9_]*=.*$ ]]; then export "$kv"; else warn "Ignored invalid TARGET_VARS entry: $kv"; fi
-done
 
 mkdir -p "$WORK_ROOT" "$TREE_DIR" "$MNT" "$WORK_ROOT/out"
 cleanup() {
@@ -296,7 +280,7 @@ done
 
 if [ ${#EXTRACTED[@]} -gt 0 ]; then
     echo ""; echo "  🧹 Running debloat file..."
-    DEBLOAT_LOAD "$DEBLOAT_PATH" "$TREE_DIR" || exit 1
+    DEBLOAT_LOAD "$DEBLOAT_PATH" "$TREE_DIR" || warn "Debloat list failed to load, nothing removed"
     for n in "${EXTRACTED[@]}"; do
         echo "  ── ${PART[$n]}"
         DEBLOAT_APPLY "${PART[$n]}"

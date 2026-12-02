@@ -122,8 +122,7 @@ DEBLOAT_APPLY() {
             echo "    - $entry"
         else
             missing=$((missing + 1))
-            echo "    ? not found: $entry"
         fi
     done <<< "${!var}"
-    echo "    ✅ $part: removed $removed, not found $missing"
+    echo "    ✅ $part: removed $removed, skipped $missing not present"
 }

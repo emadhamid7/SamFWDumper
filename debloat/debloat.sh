@@ -1,11 +1,3 @@
-# Copyright (c) 2025 Salvo Giangreco
-# SPDX-License-Identifier: GPL-3.0-or-later
-
-# UN1CA debloat list
-# - Add entries inside the specific partition containing that file (<PARTITION>_DEBLOAT+="")
-# - DO NOT add the partition name at the start of any entry (eg. "/system/dpolicy_system")
-# - DO NOT add a slash at the start of any entry (eg. "/dpolicy_system")
-
 # Samsung Defex policy
 SYSTEM_DEBLOAT+="
 dpolicy_system
@@ -43,10 +35,8 @@ SYSTEM_DEBLOAT+="
 system/preload
 "
 
-truncate -s 0 "$WORK_DIR/system/system/etc/vpl_apks_count_list.txt"
-
 # eSIM
-[[ "$TARGET_COMMON_SUPPORT_EMBEDDED_SIM" == "false" ]] && SYSTEM_DEBLOAT+="
+SYSTEM_DEBLOAT+="
 system/etc/permissions/privapp-permissions-com.samsung.android.app.esimkeystring.xml
 system/etc/permissions/privapp-permissions-com.samsung.euicc.xml
 system/etc/sysconfig/preinstalled-packages-com.samsung.android.app.esimkeystring.xml
@@ -57,7 +47,7 @@ system/priv-app/EuiccService
 "
 
 # SmartFPSAdjuster
-[ "$TARGET_LCD_CONFIG_HFR_MODE" -lt "1" ] && SYSTEM_DEBLOAT+="
+SYSTEM_DEBLOAT+="
 system/priv-app/IntelligentDynamicFpsService
 "
 
@@ -83,10 +73,6 @@ SYSTEM_DEBLOAT+="
 system/etc/permissions/privapp-permissions-com.samsung.android.game.gamehome.xml
 system/priv-app/GameHome
 "
-
-ADD_TO_WORK_DIR "pa2qxxx" "system" \
-    "system/etc/permissions/signature-permissions-com.samsung.android.game.gamehome.xml" \
-    0 0 644 "u:object_r:system_file:s0"
 
 # Gemini shortcut
 PRODUCT_DEBLOAT+="
@@ -140,11 +126,6 @@ system/priv-app/FactoryTestProvider
 # Language packs
 SYSTEM_DEBLOAT+="$(find "$WORK_DIR/system" -type d -name "*TTSVoice*" | sed "s|$WORK_DIR/system/||g")"
 
-# LED Cover Service
-[ "$(GET_FLOATING_FEATURE_CONFIG "SEC_FLOATING_FEATURE_FRAMEWORK_CONFIG_NFC_LED_COVER_LEVEL")" -lt "30" ] && SYSTEM_DEBLOAT+="
-system/etc/permissions/privapp-permissions-com.sec.android.cover.ledcover.xml
-system/priv-app/LedCoverService
-"
 
 # Link to Windows
 # Replace full apk with stub apk to save space
@@ -192,8 +173,6 @@ system/priv-app/DiagMonAgent95
 system/priv-app/SOAgent76
 "
 
-SET_FLOATING_FEATURE_CONFIG "SEC_FLOATING_FEATURE_CONTEXTSERVICE_ENABLE_SURVEY_MODE" --delete
-
 # Samsung AR Emoji
 SYSTEM_DEBLOAT+="
 system/etc/default-permissions/default-permissions-com.sec.android.mimage.avatarstickers.xml
@@ -212,10 +191,6 @@ SYSTEM_DEBLOAT+="
 system/app/SamsungCalendar
 "
 
-# Samsung Clock
-SYSTEM_DEBLOAT+="
-system/app/ClockPackage
-"
 
 # Samsung Free
 SYSTEM_DEBLOAT+="
@@ -302,7 +277,6 @@ SYSTEM_DEBLOAT+="
 system/hidden/SmartTutor
 "
 
-SET_FLOATING_FEATURE_CONFIG "SEC_FLOATING_FEATURE_COMMON_CONFIG_SMARTTUTOR_PACKAGES_PATH" --delete
 
 # Software update
 SYSTEM_DEBLOAT+="
