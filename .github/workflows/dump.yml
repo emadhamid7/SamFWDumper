@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       url:
-        description: 'SamFW Direct Download Link'
+        description: 'SamFW direct link OR samloader info (MODEL/CSC/IMEI, e.g. SM-S901B/EUX/350330051234562)'
         required: true
       compression:
         description: 'Compression level (none = raw image, best for EROFS output)'
@@ -122,6 +122,9 @@ on:
 jobs:
   dump:
     runs-on: ubuntu-latest
+    env:
+      # Change this to the exact samloader fork/package UN1CA uses
+      SAMLOADER_PIP: git+https://github.com/ananjaser1211/samloader.git
     permissions:
       contents: write
     steps:
@@ -153,6 +156,13 @@ jobs:
           # optional extras (fallback tools); do not fail the job if unavailable
           sudo apt-get install -y erofs-utils f2fs-tools || echo "⚠️ erofs-utils/f2fs-tools not installed"
 
+      - name: Install samloader
+        if: ${{ !startsWith(github.event.inputs.url, 'http') }}
+        run: |
+          python3 -m venv /tmp/samloader-venv
+          /tmp/samloader-venv/bin/pip install "$SAMLOADER_PIP"
+          echo "/tmp/samloader-venv/bin" >> "$GITHUB_PATH"
+
       - name: Make tools executable
         run: chmod +x bin/lp/* bin/ext4/* bin/erofs-utils/* bin/py_scripts/* upload_gofile.sh scripts/*.sh
 
@@ -160,11 +170,16 @@ jobs:
         id: apinfo
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FW_INPUT: ${{ github.event.inputs.url }}
         run: |
-          curl -sL --range 0-2097151 "${{ github.event.inputs.url }}" > /tmp/fw_peek.bin
-          AP_FILE=$(strings /tmp/fw_peek.bin | grep -oP 'AP_\w+\.(tar\.md5|tar)' | head -1)
-          rm -f /tmp/fw_peek.bin
-          AP_SEGMENT=$(echo "$AP_FILE" | cut -d'_' -f2)
+          if [[ "$FW_INPUT" =~ ^https?:// ]]; then
+            curl -sL --range 0-2097151 "$FW_INPUT" > /tmp/fw_peek.bin
+            AP_FILE=$(strings /tmp/fw_peek.bin | grep -oP 'AP_\w+\.(tar\.md5|tar)' | head -1)
+            rm -f /tmp/fw_peek.bin
+            AP_SEGMENT=$(echo "$AP_FILE" | cut -d'_' -f2)
+          else
+            AP_SEGMENT=$(bash scripts/fetch_firmware.sh --latest "$FW_INPUT")
+          fi
           RELEASE_DATE=$(date +"%-d-%-m-%Y %-I:%M %p")
           BASE_TAG=$(date +"%d%m%Y_%H,%M,%S")
           RELEASE_TAG="$BASE_TAG"

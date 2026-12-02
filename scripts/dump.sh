@@ -63,7 +63,7 @@ for PART in $SELECTED_PARTITIONS; do
 done
 
 echo ""; echo "[1/6] Downloading..."
-wget --no-check-certificate -O "firmware.zip" "$URL" 2>&1 | tail -3
+bash scripts/fetch_firmware.sh "$URL" "firmware.zip" || { echo "❌ Download failed"; exit 1; }
 [ ! -f "firmware.zip" ] && { echo "❌ Download failed"; exit 1; }
 FILESIZE=$(stat -c%s "firmware.zip")
 [ "$FILESIZE" -eq 0 ] && { echo "❌ Empty file"; exit 1; }

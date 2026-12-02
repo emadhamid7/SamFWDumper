@@ -41,6 +41,18 @@ That link is what you'll paste into the workflow.
 
 ---
 
+## Using samloader instead of SamFW (latest firmware straight from Samsung)
+
+SamFW can lag behind by several days. In the **SamFW Direct Download Link** field you can put samloader info instead of a link:
+
+```
+SM-S901B/EUX/350330051234562
+```
+
+Format: `MODEL/CSC/IMEI` (optional 4th field `/SERIAL` if your samloader fork needs it). The workflow downloads the **latest** firmware available on Samsung's servers for that model/CSC, then continues exactly like with a SamFW link. Works for both *Images Extractor* and *System Files Extractor*.
+
+The samloader package is set by `SAMLOADER_PIP` at the top of each workflow.
+
 ## Two Ways to Use It
 
 ### 1. Extract Full Partition Images
