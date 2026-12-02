@@ -23,12 +23,12 @@ on:
       imei:
         description: 'IMEI (e.g. 350330051234562)'
         required: true
-      serial:
-        description: 'Serial number (optional, only for devices that do not take an IMEI)'
-        required: false
-        default: ''
+      force_version:
+        description: 'Force download version (tick it, then fill the version field below)'
+        type: boolean
+        default: false
       version:
-        description: 'Firmware version to require, e.g. S901BXXSPGZK3 (empty = download the latest)'
+        description: 'Force download version (eg S901BXXSPGZK3)'
         required: false
         default: ''
       compression:
@@ -169,8 +169,8 @@ jobs:
           FW_MODEL: ${{ github.event.inputs.model }}
           FW_CSC: ${{ github.event.inputs.csc }}
           FW_IMEI: ${{ github.event.inputs.imei }}
-          FW_SERIAL: ${{ github.event.inputs.serial }}
           FW_VERSION: ${{ github.event.inputs.version }}
+          FW_FORCE: ${{ github.event.inputs.force_version }}
         run: |
           # Also stops the run here if the requested version is not the latest one
           AP_SEGMENT=$(bash scripts/samloader_download.sh --resolve)
@@ -193,8 +193,8 @@ jobs:
           FW_MODEL: ${{ github.event.inputs.model }}
           FW_CSC: ${{ github.event.inputs.csc }}
           FW_IMEI: ${{ github.event.inputs.imei }}
-          FW_SERIAL: ${{ github.event.inputs.serial }}
           FW_VERSION: ${{ github.event.inputs.version }}
+          FW_FORCE: ${{ github.event.inputs.force_version }}
         run: |
           bash scripts/samloader_download.sh firmware.zip firmware-info.txt
 

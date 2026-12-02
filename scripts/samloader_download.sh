@@ -6,8 +6,8 @@
 #   FW_MODEL    e.g. SM-S901B
 #   FW_CSC      e.g. EUX
 #   FW_IMEI     IMEI or 8 digit TAC
-#   FW_SERIAL   (optional) serial number, only for devices that don't take an IMEI
-#   FW_VERSION  (optional) e.g. S901BXXSPGZK3. Empty = download whatever is latest.
+#   FW_FORCE    "true" = force download version FW_VERSION, anything else = latest
+#   FW_VERSION  e.g. S901BXXSPGZK3 (only used when FW_FORCE=true).
 #               Samsung's server only hands out the latest build, so this works as a
 #               safety check: if the latest build is not this version the run stops
 #               BEFORE downloading anything.
@@ -21,22 +21,23 @@ set -e
 
 die() { echo "❌ $*" >&2; exit 1; }
 
-MODEL="$FW_MODEL"; CSC="$FW_CSC"; IMEI="$FW_IMEI"; SERIAL="$FW_SERIAL"
-REQ_VERSION="$(echo "$FW_VERSION" | tr -d '[:space:]')"; REQ_VERSION="${REQ_VERSION^^}"
+MODEL="$FW_MODEL"; CSC="$FW_CSC"; IMEI="$FW_IMEI"
+REQ_VERSION=""
+if [ "$FW_FORCE" = "true" ]; then
+  REQ_VERSION="$(echo "$FW_VERSION" | tr -d '[:space:]')"; REQ_VERSION="${REQ_VERSION^^}"
+  [ -n "$REQ_VERSION" ] || { echo "❌ 'Force download version' is ticked but no version was entered" >&2; exit 1; }
+fi
 RETRIES="${SAMLOADER_RETRIES:-3}"
 
 [[ "$MODEL" =~ ^SM-[A-Za-z0-9]+$ ]]  || die "Invalid model (example: SM-S901B)"
 [[ "$CSC" =~ ^[A-Za-z0-9]{3}$ ]]      || die "Invalid CSC (example: EUX)"
 [[ "$IMEI" =~ ^[0-9]{8,15}$ ]]        || die "Invalid IMEI (8 digit TAC or 15 digit IMEI)"
-[ -z "$SERIAL" ] || [[ "$SERIAL" =~ ^[A-Za-z0-9]+$ ]] || die "Invalid serial number"
 [ -z "$REQ_VERSION" ] || [[ "$REQ_VERSION" =~ ^[A-Z0-9]+(/[A-Z0-9]*){0,3}$ ]] || die "Invalid version (example: S901BXXSPGZK3)"
 [[ "$RETRIES" =~ ^[1-9][0-9]*$ ]]     || RETRIES=3
 
 command -v samloader >/dev/null 2>&1 || die "samloader is not installed"
 
-# -s is only passed when a serial was given
 SL_ARGS=(-m "$MODEL" -r "$CSC" -i "$IMEI")
-[ -n "$SERIAL" ] && SL_ARGS+=(-s "$SERIAL")
 
 # ---------------------------------------------------------------------------
 # Latest version (checkupdate needs no IMEI). e.g. S901BXXSPGZK3/S901BOXMPGZK3/S901BXXSPGZK3/S901BXXSPGZK3
@@ -62,7 +63,7 @@ L_CP="${L_CP:-$L_AP}"
 if [ -n "$REQ_VERSION" ]; then
   IFS='/' read -r R_AP R_CSC _ <<< "$REQ_VERSION"
   if [ "$R_AP" != "$L_AP" ] || { [ -n "$R_CSC" ] && [ "$R_CSC" != "$L_CSC" ]; }; then
-    die "Requested $REQ_VERSION but the latest build on Samsung's servers for $MODEL/$CSC is $L_AP/$L_CSC. Samloader can only download the latest build; leave 'version' empty to download it anyway."
+    die "Requested $REQ_VERSION but the latest build on Samsung's servers for $MODEL/$CSC is $L_AP/$L_CSC. Samloader can only download the latest build; untick 'Force download version' to download it anyway."
   fi
 fi
 

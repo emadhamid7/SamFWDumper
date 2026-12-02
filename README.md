@@ -50,8 +50,8 @@ That link is what you'll paste into the workflow.
 
 The samloader workflows have the same options as the SamFW ones, only the first inputs differ:
 
-- `model`, `csc`, `imei`: required. An optional `serial` is only for devices that don't take an IMEI.
-- `version` (optional): type e.g. `S901BXXSPGZK3` to make sure you get that build. Samsung's server only serves the **latest** build, so if the latest is a different version the run stops before downloading anything. Leave it empty to download whatever is latest.
+- `model`, `csc`, `imei`: required.
+- **Force download version** (tick the box, then fill the version field, e.g. `S901BXXSPGZK3`): GitHub can't grey out a field, so the version field is simply ignored unless the box is ticked. Samsung's server only serves the **latest** build, so if the latest is a different version the run stops before downloading anything. Leave the box unticked to download whatever is latest.
 - Network steps are retried up to 3 times.
 
 **Output (GoFile):** the file is named after the firmware, e.g. `S901BXXSPGZK3-firmware-dump.zip` (`...-system-files.zip` for System Files). It contains a `firmware-info.txt` with model, CSC, AP / BL / CP / CSC / HOME_CSC versions and the package file list. GitHub Releases get the same text in the release notes.
